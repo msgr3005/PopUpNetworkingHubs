@@ -1,0 +1,377 @@
+
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PopWork | Networking & Coworking en Cafés</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#fdf4ff',
+                            100: '#fae8ff',
+                            500: '#d946ef',
+                            600: '#c026d3',
+                            900: '#701a75',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        html { scroll-behavior: smooth; }
+        .view-hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Custom Scrollbar for attendees list */
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; rounded: 8px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Navigation -->
+    <nav class="bg-white/80 backdrop-blur-md sticky top-0 z-40 border-b border-slate-200">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-2 cursor-pointer" onclick="app.navigate('landing')">
+                    <div class="bg-brand-500 p-2 rounded-lg text-white">
+                        <i data-lucide="coffee" class="h-5 w-5"></i>
+                    </div>
+                    <span class="font-bold text-xl tracking-tight text-slate-900">PopWork</span>
+                </div>
+                
+                <!-- Nav Links (Logged Out) -->
+                <div id="nav-logged-out" class="flex items-center gap-4">
+                    <button onclick="app.openModal('authModal')" class="text-sm font-semibold text-slate-600 hover:text-brand-600 transition">Ingresar</button>
+                    <button onclick="app.openModal('authModal')" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-full text-sm font-semibold transition">
+                        Crear Perfil
+                    </button>
+                </div>
+
+                <!-- Nav Links (Logged In) -->
+                <div id="nav-logged-in" class="view-hidden flex items-center gap-4">
+                    <button onclick="app.navigate('dashboard')" class="text-sm font-semibold text-slate-600 hover:text-brand-600 transition hidden sm:block">Mis Hubs</button>
+                    <div class="flex items-center gap-2 border-l border-slate-200 pl-4">
+                        <div class="w-8 h-8 bg-brand-100 text-brand-600 rounded-full flex items-center justify-center font-bold text-sm" id="user-avatar-nav">U</div>
+                        <span class="text-sm font-medium text-slate-700 hidden sm:block" id="user-name-nav">Usuario</span>
+                        <button onclick="app.logout()" class="text-slate-400 hover:text-red-500 ml-2" title="Cerrar sesión">
+                            <i data-lucide="log-out" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow flex flex-col relative">
+
+        <!-- ================= VIEW: LANDING ================= -->
+        <div id="view-landing" class="fade-in">
+            <header class="relative overflow-hidden bg-white">
+                <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-24 text-center">
+                    <span class="text-brand-600 font-semibold tracking-wide uppercase text-sm border border-brand-200 bg-brand-50 px-3 py-1 rounded-full">Beta Privada</span>
+                    <h1 class="mt-6 text-4xl md:text-6xl font-extrabold tracking-tight leading-tight">
+                        Adiós a la soledad del <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-500 to-purple-600">Home Office</span>
+                    </h1>
+                    <p class="mt-6 text-lg md:text-xl text-slate-600 max-w-2xl mx-auto">
+                        Transformamos tus cafés favoritos en hubs temporales de trabajo. Trabaja, toma un café y participa en dinámicas de networking de 10 min.
+                    </p>
+                    <div class="mt-10">
+                        <button onclick="app.openModal('authModal')" class="bg-brand-600 hover:bg-brand-500 text-white px-8 py-3.5 rounded-full text-base font-semibold shadow-lg shadow-brand-500/30 transition flex items-center justify-center gap-2 mx-auto">
+                            Únete y descubre hubs
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+        </div>
+
+        <!-- ================= VIEW: DASHBOARD (HUBS & BOOKINGS) ================= -->
+        <div id="view-dashboard" class="view-hidden bg-slate-50 flex-grow py-10 fade-in">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <!-- Welcome & Profile summary -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 mb-8 flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <div class="w-16 h-16 bg-gradient-to-tr from-brand-500 to-purple-500 text-white rounded-full flex items-center justify-center font-bold text-2xl shadow-md" id="dashboard-avatar">U</div>
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-900">Hola, <span id="dashboard-name">Usuario</span> 👋</h2>
+                            <p class="text-slate-500 text-sm flex items-center gap-2 mt-1">
+                                <i data-lucide="briefcase" class="w-4 h-4"></i> <span id="dashboard-role">Profesión</span>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 flex-wrap justify-end" id="dashboard-interests">
+                        <!-- Interests injected via JS -->
+                    </div>
+                </div>
+
+                <div class="grid sm:grid-cols-2 gap-4 mb-8">
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                        <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">Personas activas ahora</p>
+                        <p class="mt-2 text-3xl font-extrabold text-slate-900" id="metric-active-now">0</p>
+                        <p class="text-sm text-slate-500 mt-1">Usuarios con check-in activo.</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                        <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">Conexiones promedio del evento</p>
+                        <p class="mt-2 text-3xl font-extrabold text-slate-900" id="metric-average-connections">0</p>
+                        <p class="text-sm text-slate-500 mt-1">Conexiones aceptadas por usuario activo.</p>
+                    </div>
+                </div>
+
+                <div class="grid lg:grid-cols-2 gap-6 mb-8">
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-bold text-slate-900">Mis conexiones de hoy</h3>
+                            <span class="text-xs px-2 py-1 rounded-full bg-slate-100 text-slate-600" id="today-connections-count">0</span>
+                        </div>
+                        <div class="space-y-3" id="today-connections-list">
+                            <!-- Connections injected via JS -->
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-bold text-slate-900">Contactos guardados</h3>
+                            <span class="text-xs px-2 py-1 rounded-full bg-slate-100 text-slate-600" id="saved-contacts-count">0</span>
+                        </div>
+                        <div class="space-y-3" id="saved-contacts-list">
+                            <!-- Contacts injected via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-xl font-bold text-slate-900">Hubs Disponibles</h3>
+                </div>
+
+                <!-- Hubs Grid -->
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6" id="hubs-grid">
+                    <!-- Hubs injected via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= VIEW: ACTIVE SESSION (NETWORKING) ================= -->
+        <div id="view-session" class="view-hidden bg-slate-50 flex-grow fade-in flex flex-col">
+            <!-- Active Header -->
+            <div class="bg-slate-900 text-white py-6 sticky top-16 z-30 shadow-md">
+                <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+                    <div>
+                        <span class="bg-green-500/20 text-green-400 text-xs font-bold px-2 py-1 rounded-full border border-green-500/30 flex items-center gap-1 w-max mb-2">
+                            <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span> Check-in Activo
+                        </span>
+                        <h2 class="text-2xl font-bold" id="session-hub-name">Nombre del Hub</h2>
+                        <p class="text-slate-400 text-sm"><i data-lucide="clock" class="w-3 h-3 inline"></i> Dinámica de networking a las 10:30 AM</p>
+                    </div>
+                    <button onclick="app.checkout()" class="bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg text-sm font-semibold border border-white/20 transition">
+                        Finalizar Sesión
+                    </button>
+                </div>
+            </div>
+
+            <!-- Networking Content -->
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-grow">
+                <div class="grid lg:grid-cols-3 gap-8">
+                    <!-- Left: Ice Breaker & Info -->
+                    <div class="lg:col-span-1 space-y-6">
+                        <div class="bg-gradient-to-br from-brand-500 to-brand-700 rounded-2xl p-6 text-white shadow-lg">
+                            <div class="flex items-center gap-2 mb-4">
+                                <i data-lucide="message-circle" class="w-5 h-5 text-brand-200"></i>
+                                <h3 class="font-bold text-lg">Ice-Breaker de hoy</h3>
+                            </div>
+                            <p class="text-brand-100 italic font-medium mb-4">"¿Qué herramienta de IA usaste esta semana que te voló la cabeza?"</p>
+                            <p class="text-sm text-brand-200/80">Comparte tu respuesta a las 10:30 AM con el grupo.</p>
+                        </div>
+                        
+                        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                            <h3 class="font-bold text-slate-900 mb-4 flex items-center gap-2">
+                                <i data-lucide="wifi" class="w-4 h-4 text-brand-500"></i> Red del Local
+                            </h3>
+                            <div class="bg-slate-50 p-3 rounded-lg border border-slate-100 flex justify-between items-center">
+                                <div>
+                                    <p class="text-xs text-slate-500">Red WiFi</p>
+                                    <p class="font-mono text-sm font-bold text-slate-800">PopWork_Guest</p>
+                                </div>
+                            </div>
+                            <div class="bg-slate-50 p-3 rounded-lg border border-slate-100 flex justify-between items-center mt-2">
+                                <div>
+                                    <p class="text-xs text-slate-500">Contraseña</p>
+                                    <p class="font-mono text-sm font-bold text-slate-800">networking2026</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Attendees & Matching -->
+                    <div class="lg:col-span-2">
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden h-full flex flex-col">
+                            <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                                <div>
+                                    <h3 class="font-bold text-lg text-slate-900">Directorio del Hub</h3>
+                                    <p class="text-sm text-slate-500">Personas con las que compartes espacio hoy.</p>
+                                </div>
+                                <span class="bg-slate-100 text-slate-700 font-bold px-3 py-1 rounded-full text-sm" id="attendees-count">0 en sala</span>
+                            </div>
+                            
+                            <div class="p-6 overflow-y-auto custom-scroll" style="max-height: 500px;">
+                                <div class="space-y-4" id="attendees-list">
+                                    <!-- Attendees injected via JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 text-slate-500 py-8">
+        <div class="max-w-6xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center">
+            <div class="flex items-center gap-2 mb-4 md:mb-0">
+                <i data-lucide="coffee" class="h-5 w-5 text-brand-500"></i>
+                <span class="font-bold text-lg text-slate-900">PopWork</span>
+            </div>
+            <p class="text-sm">Construyendo el futuro del trabajo descentralizado &copy; 2026.</p>
+        </div>
+    </footer>
+
+    <!-- ================= MODALS ================= -->
+    
+    <!-- Auth Modal (Registration/Login) -->
+    <div id="authModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center px-4 view-hidden">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden p-6 relative">
+            <button onclick="app.closeModal('authModal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 p-1.5 rounded-full transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-2xl font-bold text-slate-900 mb-1">Crea tu perfil</h3>
+            <p class="text-slate-500 text-sm mb-6">Tu perfil será visible para conectar con otros en los hubs.</p>
+            
+            <form onsubmit="app.handleAuth(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Nombre completo</label>
+                    <input type="text" id="auth-name" required class="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-brand-500 outline-none" placeholder="Ej. Ana Pérez">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Profesión / Rol</label>
+                    <input type="text" id="auth-role" required class="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-brand-500 outline-none" placeholder="Ej. Frontend Developer">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Intereses (separados por coma)</label>
+                    <input type="text" id="auth-interests" required class="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-brand-500 outline-none" placeholder="React, Diseño UI, Startups">
+                    <p class="text-xs text-slate-500 mt-1">Lo usaremos para sugerirte conexiones afines.</p>
+                </div>
+                <button type="submit" class="w-full bg-slate-900 hover:bg-brand-600 text-white font-bold py-3 px-4 rounded-xl transition mt-4">
+                    Ingresar a la app
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Booking Modal -->
+    <div id="bookModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center px-4 view-hidden">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden p-6 relative text-center">
+            <button onclick="app.closeModal('bookModal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 p-1.5 rounded-full transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="w-16 h-16 bg-brand-100 text-brand-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="calendar-check" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mb-2">Confirmar Reserva</h3>
+            <p class="text-slate-600 mb-4 text-sm">Vas a reservar un espacio en <strong id="book-hub-name" class="text-slate-900">Hub</strong> por <strong id="book-hub-price" class="text-brand-600">S/ 0</strong>.</p>
+            
+            <div class="bg-slate-50 rounded-lg p-3 text-left text-sm text-slate-600 mb-6 border border-slate-100">
+                <p><i data-lucide="check" class="w-4 h-4 text-green-500 inline"></i> Acceso 9 AM - 12 PM</p>
+                <p><i data-lucide="check" class="w-4 h-4 text-green-500 inline"></i> Café o bebida incluida</p>
+                <p><i data-lucide="check" class="w-4 h-4 text-green-500 inline"></i> Dinámica de Networking</p>
+            </div>
+
+            <button onclick="app.confirmBooking()" id="btn-confirm-book" class="w-full bg-brand-600 hover:bg-brand-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-brand-500/30 transition">
+                Pagar y Reservar
+            </button>
+        </div>
+    </div>
+
+    <!-- Feedback Modal -->
+    <div id="feedbackModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center px-4 view-hidden">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden p-6 relative text-center">
+            <h3 class="text-2xl font-bold text-slate-900 mb-2">¿Cómo estuvo tu sesión?</h3>
+            <p class="text-slate-500 text-sm mb-6">Tu feedback nos ayuda a mejorar los próximos Pop-Ups.</p>
+            
+            <div class="flex justify-center gap-2 mb-6" id="star-rating">
+                <!-- Stars rendered via JS -->
+            </div>
+
+            <textarea id="feedback-text" rows="3" class="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-brand-500 outline-none resize-none text-sm mb-4" placeholder="¿Lograste hacer networking efectivo? ¿El internet estuvo bien?"></textarea>
+            
+            <button onclick="app.submitFeedback()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 px-4 rounded-xl transition">
+                Enviar Comentarios
+            </button>
+            <button onclick="app.closeModal('feedbackModal')" class="w-full text-slate-500 font-semibold py-2 mt-2 text-sm">
+                Omitir
+            </button>
+        </div>
+    </div>
+
+    <div id="connectModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center px-4 view-hidden">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden p-6 relative">
+            <button onclick="app.closeModal('connectModal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 p-1.5 rounded-full transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-2xl font-bold text-slate-900 mb-1">Conectar con <span id="connect-target-name">Usuario</span></h3>
+            <p class="text-slate-500 text-sm mb-4">Envía un mensaje rápido y comienza una conversación.</p>
+
+            <div class="mb-4">
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Mensajes sugeridos</p>
+                <div class="flex gap-2 flex-wrap" id="connect-suggestions">
+                    <button type="button" class="connect-suggestion text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-full">¿Te provoca conversar 5 min sobre IA?</button>
+                    <button type="button" class="connect-suggestion text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-full">Vi que compartimos intereses en startups.</button>
+                    <button type="button" class="connect-suggestion text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-full">¿Intercambiamos ideas de producto?</button>
+                </div>
+            </div>
+
+            <textarea id="connect-message" rows="3" class="w-full border border-slate-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-brand-500 outline-none resize-none text-sm mb-4" placeholder="Escribe un mensaje corto para conectar..."></textarea>
+
+            <div class="flex gap-2">
+                <button id="send-connection-btn" onclick="app.sendConnectionRequest()" class="flex-1 bg-brand-600 hover:bg-brand-500 text-white font-bold py-2.5 px-4 rounded-xl transition">Enviar invitación</button>
+                <button id="save-contact-btn" onclick="app.saveCurrentContact()" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 px-4 rounded-xl transition">Guardar contacto</button>
+            </div>
+
+            <div id="connect-status" class="mt-3 text-sm text-slate-500"></div>
+
+            <div class="mt-6 border-t border-slate-100 pt-4">
+                <div class="flex justify-between items-center mb-3">
+                    <h4 class="font-bold text-slate-900">Mensajes</h4>
+                    <span id="chat-status-pill" class="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded-full">Sin conexión aceptada</span>
+                </div>
+                <div id="chat-thread" class="space-y-2 max-h-40 overflow-y-auto custom-scroll bg-slate-50 border border-slate-100 rounded-lg p-3 text-sm text-slate-600">
+                    <p>Cuando la conexión sea aceptada, aparecerá el chat aquí.</p>
+                </div>
+                <div class="flex gap-2 mt-3">
+                    <input id="chat-input" type="text" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 outline-none" placeholder="Escribe un mensaje..." disabled>
+                    <button id="chat-send-btn" onclick="app.sendChatMessage()" class="bg-slate-900 text-white px-3 py-2 rounded-lg text-sm font-semibold disabled:opacity-40" disabled>Enviar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="./src/app.js"></script>
+</body>
+</html>
